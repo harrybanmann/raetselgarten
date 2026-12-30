@@ -15,6 +15,8 @@
 * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
 body { font-family:ui-rounded,-apple-system,system-ui,sans-serif; color:var(--ink); background:linear-gradient(#1a251f,var(--paper) 40%); height:100dvh; overflow:hidden; touch-action:manipulation; }
 main { height:100%; max-width:480px; margin:auto; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+/* Home-Bildschirm: iOS zeichnet unter der Statusleiste unscharf, also tiefer anfangen */
+@media (display-mode:standalone) { main { padding-top:calc(env(safe-area-inset-top) + 24px); } }
 button { font:inherit; color:inherit; border:0; background:var(--cell); border-radius:12px; box-shadow:0 2px 0 #0002; cursor:pointer; }
 h1 { text-align:center; font-size:34px; margin:12vh 0 4px; } .sub { text-align:center; margin-bottom:28px; font-size:44px; }
 .card { display:block; width:100%; padding:22px; margin-bottom:14px; text-align:left; font-size:22px; font-weight:700; }
