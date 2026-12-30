@@ -31,7 +31,8 @@ header button { padding:8px 14px; }
 #clue { min-height:52px; margin:8px 0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:#2b4a37; color:#e8e6df; border-radius:14px; font-size:20px; }
 .row { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
 .row button { flex:1; max-width:44px; height:48px; font-size:22px; font-weight:700; padding:0; }
-#board { display:grid; gap:1px; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr); width:min(100cqw,100cqh); aspect-ratio:1; }
+#board { display:grid; gap:1px; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr); width:100%; height:100%; }
+#zoom { width:min(100cqw,100cqh); aspect-ratio:1; overflow:hidden; border-radius:6px; }
 #board .c { min-width:0; font-size:min(4.6vw,2.7vh,22px); border-radius:3px; }
 #board .c:not(.t) { font-size:9px; font-weight:600; background:#1e2421; }
 #board .c.W3 { background:#2f5238; } #board .c.W2 { background:#6a3a35; } #board .c.L3 { background:#33416a; } #board .c.L2 { background:#5e4a2c; }
@@ -122,7 +123,7 @@ function home() {
       el('button', { className: 'card', onclick: () => open(k) }, name, el('small', { textContent: 'Weiter mit Rätsel ' + save[k].level }))),
     el('button', { className: 'card', onclick: openWords }, 'Wortschmiede', el('small', { textContent: 'Wie Scrabble, gegen den Computer' })),
     el('button', { className: 'card', onclick: openCode }, 'Codewort', el('small', { textContent: '5 Buchstaben, 7 Versuche' })),
-    el('div', { textContent: 'HB Labs', style: 'text-align:center;margin-top:auto;padding:16px;opacity:.6' }));
+    el('div', { style: 'text-align:center;margin-top:auto;padding:16px;opacity:.6' }, 'HB Labs', el('div', { style: 'font-size:10px', textContent: 'Wortlisten: enz/german-wordlist (CC0), hermitdave/FrequencyWords (CC BY-SA 4.0)' })));
 }
 
 function open(k) {

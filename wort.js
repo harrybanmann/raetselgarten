@@ -158,17 +158,20 @@ function parseMeaning(text) {
   }
   return out.filter(Boolean).slice(0, 3);
 }
+const baseForm = text => text.match(/\{\{Grundformverweis[^|}]*\|([^|}#]+)/)?.[1].trim();
 
-if (typeof module !== 'undefined') module.exports = { checkMove, findMoves, newGame, play, hintWait, parseMeaning, POINTS, N, HINT_WAIT };
+if (typeof module !== 'undefined') module.exports = { checkMove, findMoves, newGame, play, hintWait, parseMeaning, baseForm, POINTS, N, HINT_WAIT };
 
 // ---------- Oberfläche ----------
-let dict, game, tiles = {}, picked = null, busy = false, popped = [], flying = [], swapping = null, shown = { me: 0, ai: 0 };
+let dict, common, game, tiles = {}, picked = null, busy = false, popped = [], flying = [], swapping = null, shown = { me: 0, ai: 0 }, zoomed = {};
 const KEY = 'raetselgartenWort2';
 
 async function loadDict() {
   if (dict) return true;
   app.replaceChildren(el('div', { className: 'sub', style: 'margin-top:40vh;font-size:20px', textContent: 'Wörterbuch wird geladen …' }));
-  try { dict = new Set((await (await fetch('woerter.txt')).text()).split('\n')); return true; }
+  // dict: alles, was du legen darfst; common: daraus die geläufigen Wörter für Gegner und Hinweis
+  const read = async f => new Set((await (await fetch(f)).text()).split('\n'));
+  try { [common, dict] = [await read('haeufig.txt'), await read('woerter.txt')]; return true; }
   catch { app.replaceChildren(el('button', { className: 'card', style: 'margin-top:30vh', onclick: home }, 'Wörterbuch fehlt. Zurück')); }
 }
 
@@ -209,7 +212,7 @@ function finish(move, swap) {
   drawWords();
   setTimeout(() => {
     if (!game.over) {
-      const moves = findMoves(game.board, game.ai, dict);
+      const moves = findMoves(game.board, game.ai, common);
       // nicht immer der beste Zug, damit man gewinnen kann
       const m = moves[Math.floor(moves.length * 0.12)] || null;
       popped = flying = m ? Object.keys(m.tiles).map(Number).sort((a, b) => a - b) : [];
@@ -268,13 +271,23 @@ function wordsAt(c) {
   });
 }
 
+async function fetchText(page) {
+  const r = await (await fetch(`https://de.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&formatversion=2&origin=*&redirects=1&page=${encodeURIComponent(page)}`)).json();
+  return r.parse?.wikitext || '';
+}
+
 async function fetchMeaning(word) {
   const own = WORDS.find(x => x.w === word);
   if (own) return [own.c];
   for (const page of [word[0] + word.slice(1).toLowerCase(), word.toLowerCase()]) {
-    const r = await (await fetch(`https://de.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&formatversion=2&origin=*&redirects=1&page=${encodeURIComponent(page)}`)).json();
-    const found = parseMeaning(r.parse?.wikitext || '');
+    const text = await fetchText(page);
+    const found = parseMeaning(text);
     if (found.length) return found;
+    const base = baseForm(text);
+    if (base) {
+      const of = parseMeaning(await fetchText(base));
+      if (of.length) return [`Form von „${base}“`, ...of];
+    }
   }
   return [];
 }
@@ -304,7 +317,7 @@ function wordHint() {
   game.msg = 'Suche einen Zug …';
   drawWords();
   setTimeout(() => {
-    const moves = findMoves(game.board, game.me, dict);
+    const moves = findMoves(game.board, game.me, common);
     const m = moves[0];
     busy = false;
     if (!m) game.msg = 'Kein Zug möglich. Tausche ein paar Steine.';
@@ -467,9 +480,24 @@ function drawWords() {
       el('span', { className: 'status' + (move?.error ? ' bad' : ''), textContent: message }),
       el('span', { style: 'width:40px' })),
     drawScore(),
-    el('div', { id: 'wrap' }, board),
+    el('div', { id: 'wrap' }, el('div', { id: 'zoom' }, board)),
     el('div', { className: 'left', textContent: `${game.bag.length} Buchstaben übrig` }),
     rack,
     el('div', { className: 'row bar' }, ...(game.over ? [el('button', { className: 'act ok', textContent: 'Neues Spiel', onclick: startGame })] : bar)));
+  zoomBoard(board);
   countUp();
+}
+
+// beim Legen ans Wort heranzoomen
+function zoomBoard(board) {
+  const cells = Object.keys(tiles).map(Number);
+  const mid = f => cells.reduce((s, c) => s + f(c), 0) / cells.length / (N - 1) * 100;
+  const next = cells.length ? `${mid(c => c % N)}% ${mid(c => Math.floor(c / N))}%` : '';
+  // neu gezeichnetes Brett startet im alten Zustand, damit man die Bewegung sieht
+  const set = at => { board.style.transformOrigin = at || zoomed.at || '50% 50%'; board.style.transform = at ? 'scale(1.7)' : 'none'; };
+  set(zoomed.at);
+  board.offsetWidth;
+  board.style.transition = 'transform .35s ease, transform-origin .35s ease';
+  set(next);
+  zoomed = { at: next };
 }
