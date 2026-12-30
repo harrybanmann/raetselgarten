@@ -31,16 +31,16 @@ header button { padding:8px 14px; }
 #clue { min-height:52px; margin:8px 0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:#2b4a37; color:#e8e6df; border-radius:14px; font-size:20px; }
 .row { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
 .row button { flex:1; max-width:44px; height:48px; font-size:22px; font-weight:700; padding:0; }
-#board { display:grid; gap:1px; grid-template-columns:repeat(13,1fr); grid-template-rows:repeat(13,1fr); width:min(100cqw,100cqh); aspect-ratio:1; }
-#board .c { font-size:min(5.2vw,3vh,24px); border-radius:3px; }
-#board .c:not(.t) { font-size:11px; font-weight:600; background:#1e2421; }
+#board { display:grid; gap:1px; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr); width:min(100cqw,100cqh); aspect-ratio:1; }
+#board .c { min-width:0; font-size:min(4.6vw,2.7vh,22px); border-radius:3px; }
+#board .c:not(.t) { font-size:9px; font-weight:600; background:#1e2421; }
 #board .c.W3 { background:#2f5238; } #board .c.W2 { background:#6a3a35; } #board .c.L3 { background:#33416a; } #board .c.L2 { background:#5e4a2c; }
 #board .t { background:#cbb98b; color:#1d211c; } #board .t.cur { background:#e0b04c; }
-#board sup { font-size:8px; left:auto; right:1px; }
-#rack button { position:relative; background:#cbb98b; color:#1d211c; height:56px; font-size:28px; } #rack button.sel { background:#e0b04c; transform:translateY(-4px); }
+#board sup { font-size:7px; left:auto; right:1px; }
+#rack button { position:relative; background:#cbb98b; color:#1d211c; height:52px; font-size:26px; } #rack button.sel { background:#e0b04c; transform:translateY(-4px); }
 #rack sup { position:absolute; top:1px; right:3px; font-size:11px; }
 .row .act { max-width:none; font-size:17px; } .row .act.ok { flex:1.6; font-size:32px; background:#2f9e56; color:#fff; }
-#board .t.gold, #rack .gold { background:linear-gradient(135deg,#ffe9a0,#e2a52e); }
+#board .t.gold, #rack .gold, .boost .gold { background:linear-gradient(135deg,#ffe9a0,#e2a52e); }
 #board .t.lit { box-shadow:0 0 calc(3px + var(--g) * .35px) calc(var(--g) * .06px) #ffd766; filter:brightness(calc(1 + var(--g) * .006)); z-index:1; position:relative; }
 #board .t.last { outline:2px solid var(--rose); outline-offset:-2px; }
 @keyframes fly { from { opacity:0; transform:translateY(-40px) scale(1.8); } }
@@ -74,6 +74,24 @@ h1, .sub, .card { animation:rise .4s ease-out backwards; } .card:nth-of-type(2) 
 #overlay > div { animation:rise .2s ease-out; }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 #check { height:48px; margin-bottom:10px; font-size:18px; font-weight:700; } #check.ready { background:#3f7a52; color:#fff; }
+.big { font-size:130px; line-height:1.3; margin-bottom:12px; } .big.text { font-size:34px; } #clue .emoji { font-size:34px; }
+header .status { flex:1; text-align:center; font-size:14px; padding:0 6px; } .status.bad { color:var(--rose); }
+.vs { display:flex; align-items:center; justify-content:space-between; gap:8px; } .vs > i { opacity:.6; font-style:normal; font-weight:700; }
+.player { display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:16px; background:var(--cell); flex:1; opacity:.65; transition:opacity .3s, box-shadow .3s; }
+.player.ai { flex-direction:row-reverse; text-align:right; } .player.turn { opacity:1; box-shadow:0 0 0 2px var(--green), 0 0 14px #8fc29f66; }
+.player b { display:block; font-size:32px; line-height:1.05; } .player small { font-size:12px; } .avatar { font-size:30px; }
+.bump { animation:glow .7s ease-out; }
+.left { text-align:center; font-size:12px; opacity:.7; margin:2px 0 6px; }
+.row.bar { align-items:center; gap:6px; } .bar .tool { max-width:none; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:18px; background:none; box-shadow:none; }
+.tool small { font-size:10px; font-weight:400; } .tool:disabled { opacity:.35; } .bar .act { height:52px; }
+#rack button.swap { transform:translateY(-10px); box-shadow:0 0 0 3px var(--rose); opacity:.75; }
+#board .c { position:relative; } #board em { position:absolute; right:-6px; bottom:-6px; z-index:2; background:#2f9e56; color:#fff; border-radius:9px; font-style:normal; font-size:11px; font-weight:800; padding:1px 5px; }
+#board em.bad, #board .t.bad { background:#a8433a; color:#fff; }
+.toast { position:fixed; top:45%; left:50%; transform:translate(-50%,-50%); background:var(--paper); border:2px solid var(--green); border-radius:14px; padding:12px 20px; font-weight:800; z-index:4; white-space:nowrap; animation:rise .25s ease-out; pointer-events:none; }
+.boost { display:flex; justify-content:center; gap:14px; margin:8px 0 14px; } .boost span { position:relative; width:62px; height:62px; display:flex; align-items:center; justify-content:center; border-radius:10px; font-size:32px; font-weight:800; color:#1d211c; } .boost sup { position:absolute; top:3px; right:5px; font-size:13px; }
+.end { margin-bottom:12px; } .end div { flex:1; background:var(--cell); border-radius:14px; padding:12px; } .end b { font-size:34px; }
+.wide { display:block; width:100%; height:48px; margin-bottom:8px; background:#2f9e56; color:#fff; font-weight:800; }
+.confetti { position:fixed; top:-12px; width:8px; height:12px; animation:fall 2.6s linear infinite; pointer-events:none; } @keyframes fall { to { transform:translateY(105vh) rotate(720deg); } }
 </style>
 </head>
 <body>
@@ -102,7 +120,7 @@ function home() {
   app.replaceChildren(el('h1', { textContent: 'Rätselgarten' }), el('div', { className: 'sub', textContent: '🌷🦔🌿' }),
     ...Object.entries(KINDS).map(([k, name]) =>
       el('button', { className: 'card', onclick: () => open(k) }, name, el('small', { textContent: 'Weiter mit Rätsel ' + save[k].level }))),
-    el('button', { className: 'card', onclick: openWords }, 'Wortschmiede', el('small', { textContent: 'Gegen den Computer' })),
+    el('button', { className: 'card', onclick: openWords }, 'Wortschmiede', el('small', { textContent: 'Wie Scrabble, gegen den Computer' })),
     el('button', { className: 'card', onclick: openCode }, 'Codewort', el('small', { textContent: '5 Buchstaben, 7 Versuche' })),
     el('div', { textContent: 'HB Labs', style: 'text-align:center;margin-top:auto;padding:16px;opacity:.6' }));
 }
@@ -161,6 +179,11 @@ function win() {
 
 const hintText = w => kind === 'swedish' && w.e ? w.e : w.c;
 
+// Hinweis groß zeigen
+function zoom(w) {
+  overlay(`${w.w.length} Buchstaben`, el('div', { className: kind === 'swedish' && w.e ? 'big' : 'big text', textContent: hintText(w) }));
+}
+
 function draw() {
   const w = puz.words[cur], grid = el('div', { id: 'grid' });
   for (let y = 0; y < puz.h; y++) for (let x = 0; x < puz.w; x++) {
@@ -173,7 +196,7 @@ function draw() {
       const q = el('div', { className: 'c q', style: place, lang: 'de' });
       for (const [dir, i] of Object.entries(puz.clues[k])) {
         const x = puz.words[i], arrow = dir === 'h' ? '▸' : '▾';
-        q.append(el('button', { style: 'all:unset;text-align:center', onclick: () => select(i) }, el(x.e ? 'b' : 'span', { textContent: hintText(x) }), arrow));
+        q.append(el('button', { style: 'all:unset;text-align:center', onclick: () => { select(i); zoom(x); } }, el(x.e ? 'b' : 'span', { textContent: hintText(x) }), arrow));
       }
       grid.append(q);
     }
@@ -187,7 +210,7 @@ function draw() {
     el('div', { id: 'wrap' }, grid),
     el('div', { id: 'clue' },
       el('button', { textContent: '‹', ariaLabel: 'Vorheriges Wort', style: 'padding:6px 12px;color:var(--ink)', onclick: () => step(-1) }),
-      el('span', { style: 'flex:1', textContent: kind === 'swedish' && w.e ? `${w.e}  (${w.w.length} Buchstaben)` : w.c }),
+      el('span', { className: w.e && kind === 'swedish' ? 'emoji' : '', style: 'flex:1', onclick: () => zoom(w), textContent: kind === 'swedish' && w.e ? `${w.e}  (${w.w.length} Buchstaben)` : w.c }),
       el('button', { textContent: '›', ariaLabel: 'Nächstes Wort', style: 'padding:6px 12px;color:var(--ink)', onclick: () => step(1) })),
     ...['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNM⌫'].map(r => el('div', { className: 'row' },
       ...[...r].map(c => el('button', { textContent: c, onclick: () => type(c === '⌫' ? '' : c) })))));
