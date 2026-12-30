@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rätselgarten">
+<meta name="theme-color" content="#121614">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Rätselgarten</title>
+<meta name="claude:search" content="Rätselgarten ist ein deutsches Rätselspiel im Browser mit Bilder-Kreuzworträtsel (Schwedenrätsel), Wortlegen gegen den Computer (ähnlich Scrabble) und Codewort, bei dem man ein Wort mit 5 Buchstaben errät. Man tippt Wörter ins Gitter und kommt Rätsel für Rätsel weiter. Grünes, ruhiges Garten-Design.">
+<style>
+:root { --ink:#dcdad2; --green:#8fc29f; --rose:#d9877a; --paper:#121614; --cell:#242b27; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+body { font-family:ui-rounded,-apple-system,system-ui,sans-serif; color:var(--ink); background:linear-gradient(#1a251f,var(--paper) 40%); height:100dvh; overflow:hidden; touch-action:manipulation; }
+main { height:100%; max-width:480px; margin:auto; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+button { font:inherit; color:inherit; border:0; background:var(--cell); border-radius:12px; box-shadow:0 2px 0 #0002; cursor:pointer; }
+h1 { text-align:center; font-size:34px; margin:12vh 0 4px; } .sub { text-align:center; margin-bottom:28px; font-size:44px; }
+.card { display:block; width:100%; padding:22px; margin-bottom:14px; text-align:left; font-size:22px; font-weight:700; }
+.card small { display:block; font-weight:400; font-size:15px; color:var(--green); margin-top:4px; }
+header { display:flex; justify-content:space-between; align-items:center; padding:8px 0; font-weight:700; }
+header button { padding:8px 14px; }
+#wrap { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; container-type:size; }
+#grid { display:grid; gap:2px; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(11,1fr); width:min(100cqw,81.8cqh); aspect-ratio:9/11; }
+.c { min-width:0; min-height:0; border-radius:5px; background:var(--cell); font-size:min(5.5vw,2.8vh,24px); font-weight:800; padding:0; position:relative; box-shadow:0 1px 0 #0002; }
+.c.w { background:#463d26; } .c.cur { background:#8a6a24; } .c.ok { color:var(--green); background:#263c2e; } .c.ok.cur { background:#8a6a24; }
+.c sup { position:absolute; top:0; left:2px; font-size:8px; font-weight:400; }
+.q { background:#2d3f35; display:flex; flex-direction:column; justify-content:center; overflow:hidden; font-size:7px; line-height:1.05; font-weight:600; hyphens:auto; overflow-wrap:anywhere; }
+.q b { font-size:min(5vw,2.4vh,20px); }
+#clue { min-height:52px; margin:8px 0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:#2b4a37; color:#e8e6df; border-radius:14px; font-size:17px; }
+.row { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
+.row button { flex:1; max-width:44px; height:44px; font-size:18px; font-weight:700; padding:0; }
+#board { display:grid; gap:1px; grid-template-columns:repeat(13,1fr); grid-template-rows:repeat(13,1fr); width:min(100cqw,100cqh); aspect-ratio:1; }
+#board .c { font-size:min(4vw,2.4vh,18px); border-radius:3px; }
+#board .c:not(.t) { font-size:9px; font-weight:600; background:#1e2421; }
+#board .c.W3 { background:#2f5238; } #board .c.W2 { background:#6a3a35; } #board .c.L3 { background:#33416a; } #board .c.L2 { background:#5e4a2c; }
+#board .t { background:#cbb98b; color:#1d211c; } #board .t.cur { background:#e0b04c; }
+#board sup { font-size:6px; left:auto; right:1px; }
+#rack button { position:relative; background:#cbb98b; color:#1d211c; height:52px; font-size:22px; } #rack button.sel { background:#e0b04c; transform:translateY(-4px); }
+#rack sup { position:absolute; top:1px; right:3px; font-size:9px; }
+.row .act { max-width:none; font-size:15px; }
+#board .t, #rack button { touch-action:none; user-select:none; -webkit-user-select:none; }
+#board .joker, #rack .joker { color:#8e2f26; }
+.ghost { position:fixed; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:8px; background:#e0b04c; color:#1d211c; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; pointer-events:none; box-shadow:0 6px 12px #0004; z-index:3; }
+#overlay { position:fixed; inset:0; background:#0006; display:flex; align-items:center; justify-content:center; padding:16px; z-index:2; }
+#overlay > div { background:var(--paper); border-radius:18px; padding:16px; width:100%; max-width:420px; text-align:center; }
+#overlay h2 { font-size:18px; margin-bottom:12px; }
+.bag { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-bottom:12px; }
+.bag > * { background:var(--cell); border-radius:8px; padding:8px 0; font-size:16px; } .bag button { font-weight:800; font-size:20px; } .bag .none { opacity:.35; }
+#overlay .act { padding:10px 24px; } .act:disabled { opacity:.4; }
+#code { display:grid; gap:5px; grid-template-columns:repeat(5,1fr); width:min(80cqw,68cqh); }
+.box { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:8px; background:var(--cell); box-shadow:0 1px 0 #0002; font-size:min(8vw,4vh,30px); font-weight:800; }
+.box.g, .row button.g { background:#3f7a52; color:#fff; } .box.y, .row button.y { background:#96722a; color:#fff; } .box.x, .row button.x { background:#171b19; color:#6f756f; }
+button { transition:transform .12s, background-color .25s; } button:active { transform:scale(.93); }
+@keyframes rise { from { opacity:0; transform:translateY(14px); } }
+@keyframes pop { 0% { transform:scale(.6); } 60% { transform:scale(1.15); } }
+@keyframes flip { 0% { transform:rotateX(90deg); } }
+@keyframes glow { 40% { transform:scale(1.12); filter:brightness(1.6); } }
+h1, .sub, .card { animation:rise .4s ease-out backwards; } .card:nth-of-type(2) { animation-delay:.07s; } .card:nth-of-type(3) { animation-delay:.14s; }
+.pop { animation:pop .25s ease-out; }
+.glow { animation:glow .6s ease-in-out backwards; }
+.flip { animation:flip .4s ease-out backwards; }
+#overlay > div { animation:rise .2s ease-out; }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+#check { height:48px; margin-bottom:10px; font-size:18px; font-weight:700; } #check.ready { background:#3f7a52; color:#fff; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="words.js"></script>
+<script src="gen.js"></script>
+<script src="wort.js"></script>
+<script src="code.js"></script>
+<script>
+const app = document.getElementById('app');
+const KINDS = { swedish: 'Bilder-Kreuzwort' };
+let save;
+try { save = JSON.parse(localStorage.raetselgarten); } catch {}
+save ||= { swedish: { level: 1, typed: {} }, cross: { level: 1, typed: {} } };
+const store = () => localStorage.raetselgarten = JSON.stringify(save);
+let kind, puz, cur, pos, fresh = {};
+
+function el(tag, attrs = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), attrs);
+  e.append(...kids);
+  return e;
+}
+
+function home() {
+  kind = null;
+  app.replaceChildren(el('h1', { textContent: 'Rätselgarten' }), el('div', { className: 'sub', textContent: '🌷🦔🌿' }),
+    ...Object.entries(KINDS).map(([k, name]) =>
+      el('button', { className: 'card', onclick: () => open(k) }, name, el('small', { textContent: 'Weiter mit Rätsel ' + save[k].level }))),
+    el('button', { className: 'card', onclick: openWords }, 'Wortlegen', el('small', { textContent: 'Gegen den Computer' })),
+    el('button', { className: 'card', onclick: openCode }, 'Codewort', el('small', { textContent: '5 Buchstaben, 7 Versuche' })),
+    el('div', { textContent: 'HB Labs', style: 'text-align:center;margin-top:auto;padding:16px;opacity:.6' }));
+}
+
+function open(k) {
+  kind = k;
+  puz = generate(save[k].level, k === 'swedish', WORDS);
+  select(puz.words.findIndex(w => !solved(w)));
+}
+
+const typed = k => save[kind].typed[k] || '';
+const solved = w => w.cells.every(k => typed(k) === puz.letters[k].ch);
+const locked = k => puz.words.some(w => w.cells.includes(k) && solved(w));
+
+function select(i, cell) {
+  cur = Math.max(i, 0);
+  const w = puz.words[cur];
+  pos = cell ? w.cells.indexOf(cell) : Math.max(w.cells.findIndex(k => typed(k) !== puz.letters[k].ch), 0);
+  draw();
+}
+
+function tapCell(k) {
+  const here = puz.words.map((w, i) => i).filter(i => puz.words[i].cells.includes(k));
+  // zweites Tippen aufs selbe Feld wechselt die Richtung
+  const again = puz.words[cur].cells[pos] === k;
+  select(here.find(i => again ? i !== cur : i === cur) ?? here[0], k);
+}
+
+function type(ch) {
+  const w = puz.words[cur];
+  const cell = w.cells[pos];
+  if (!locked(cell)) { save[kind].typed[cell] = ch; if (ch) fresh = { [cell]: 'pop' }; }
+  if (ch) pos = Math.min(pos + 1, w.cells.length - 1);
+  else if (pos > 0) pos--;
+  store();
+  if (puz.words.every(solved)) return win();
+  if (solved(w)) fresh = Object.fromEntries(w.cells.map(k => [k, 'glow']));
+  if (solved(w)) return select(puz.words.findIndex(x => !solved(x)));
+  draw();
+}
+
+function hint() {
+  const w = puz.words[cur], i = w.cells.findIndex(k => typed(k) !== puz.letters[k].ch);
+  if (i < 0) return;
+  pos = i;
+  type(puz.letters[w.cells[i]].ch);
+}
+
+function win() {
+  save[kind] = { level: save[kind].level + 1, typed: {} };
+  store();
+  app.replaceChildren(el('h1', { textContent: 'Geschafft!' }), el('div', { className: 'sub', textContent: '🌸✨' }),
+    el('button', { className: 'card', onclick: () => open(kind) }, 'Nächstes Rätsel'),
+    el('button', { className: 'card', onclick: home }, 'Zur Übersicht'));
+}
+
+const hintText = w => kind === 'swedish' && w.e ? w.e : w.c;
+
+function draw() {
+  const w = puz.words[cur], grid = el('div', { id: 'grid' });
+  for (let y = 0; y < puz.h; y++) for (let x = 0; x < puz.w; x++) {
+    const k = x + ',' + y, place = `grid-area:${y + 1}/${x + 1}`;
+    if (puz.letters[k]) {
+      const cls = ['c', w.cells.includes(k) && 'w', locked(k) && 'ok', w.cells[pos] === k && 'cur', fresh[k]].filter(Boolean).join(' ');
+      const b = el('button', { className: cls, style: place + (fresh[k] === 'glow' ? `;animation-delay:${(x + y) * 40}ms` : ''), onclick: () => tapCell(k) }, typed(k));
+      grid.append(b);
+    } else if (puz.clues[k]) {
+      const q = el('div', { className: 'c q', style: place, lang: 'de' });
+      for (const [dir, i] of Object.entries(puz.clues[k])) {
+        const x = puz.words[i], arrow = dir === 'h' ? '▸' : '▾';
+        q.append(el('button', { style: 'all:unset;text-align:center', onclick: () => select(i) }, el(x.e ? 'b' : 'span', { textContent: hintText(x) }), arrow));
+      }
+      grid.append(q);
+    }
+  }
+  fresh = {};
+  const step = d => select((cur + d + puz.words.length) % puz.words.length);
+  app.replaceChildren(
+    el('header', {}, el('button', { textContent: '‹', ariaLabel: 'Zurück', onclick: home }),
+      el('span', { textContent: `${KINDS[kind]} ${save[kind].level}` }),
+      el('button', { textContent: '💡', ariaLabel: 'Buchstabe aufdecken', onclick: hint })),
+    el('div', { id: 'wrap' }, grid),
+    el('div', { id: 'clue' },
+      el('button', { textContent: '‹', ariaLabel: 'Vorheriges Wort', style: 'padding:6px 12px;color:var(--ink)', onclick: () => step(-1) }),
+      el('span', { style: 'flex:1', textContent: kind === 'swedish' && w.e ? `${w.e}  (${w.w.length} Buchstaben)` : w.c }),
+      el('button', { textContent: '›', ariaLabel: 'Nächstes Wort', style: 'padding:6px 12px;color:var(--ink)', onclick: () => step(1) })),
+    ...['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNM⌫'].map(r => el('div', { className: 'row' },
+      ...[...r].map(c => el('button', { textContent: c, onclick: () => type(c === '⌫' ? '' : c) })))));
+}
+
+addEventListener('keydown', e => {
+  if (!kind || !document.getElementById('grid') || e.metaKey || e.ctrlKey) return;
+  if (e.key === 'Backspace') type('');
+  else if (/^[a-zäöü]$/i.test(e.key)) type(e.key.toUpperCase());
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+home();
+</script>
+</body>
+</html>
