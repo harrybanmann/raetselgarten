@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Rätselgarten</title>
-<meta name="claude:search" content="Rätselgarten ist ein deutsches Rätselspiel im Browser mit Bilder-Kreuzworträtsel (Schwedenrätsel), Wortlegen gegen den Computer (ähnlich Scrabble) und Codewort, bei dem man ein Wort mit 5 Buchstaben errät. Man tippt Wörter ins Gitter und kommt Rätsel für Rätsel weiter. Grünes, ruhiges Garten-Design.">
+<meta name="claude:search" content="Rätselgarten ist ein deutsches Rätselspiel im Browser mit Kreuzworträtsel mit Bildern (Schwedenrätsel), dem Wortlegespiel Wortschmiede gegen den Computer und Codewort, bei dem man ein Wort mit 5 Buchstaben errät. Man tippt Wörter ins Gitter und kommt Rätsel für Rätsel weiter. Grünes, ruhiges Garten-Design.">
 <style>
 :root { --ink:#dcdad2; --green:#8fc29f; --rose:#d9877a; --paper:#121614; --cell:#242b27; color-scheme:dark; }
 * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
@@ -23,23 +23,33 @@ header { display:flex; justify-content:space-between; align-items:center; paddin
 header button { padding:8px 14px; }
 #wrap { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; container-type:size; }
 #grid { display:grid; gap:2px; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(11,1fr); width:min(100cqw,81.8cqh); aspect-ratio:9/11; }
-.c { min-width:0; min-height:0; border-radius:5px; background:var(--cell); font-size:min(5.5vw,2.8vh,24px); font-weight:800; padding:0; position:relative; box-shadow:0 1px 0 #0002; }
+.c { min-width:0; min-height:0; border-radius:5px; background:var(--cell); font-size:min(6.5vw,3.4vh,30px); font-weight:800; padding:0; position:relative; box-shadow:0 1px 0 #0002; }
 .c.w { background:#463d26; } .c.cur { background:#8a6a24; } .c.ok { color:var(--green); background:#263c2e; } .c.ok.cur { background:#8a6a24; }
-.c sup { position:absolute; top:0; left:2px; font-size:8px; font-weight:400; }
-.q { background:#2d3f35; display:flex; flex-direction:column; justify-content:center; overflow:hidden; font-size:7px; line-height:1.05; font-weight:600; hyphens:auto; overflow-wrap:anywhere; }
-.q b { font-size:min(5vw,2.4vh,20px); }
-#clue { min-height:52px; margin:8px 0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:#2b4a37; color:#e8e6df; border-radius:14px; font-size:17px; }
+.c sup { position:absolute; top:0; left:2px; font-size:10px; font-weight:400; }
+.q { background:#2d3f35; display:flex; flex-direction:column; justify-content:center; overflow:hidden; font-size:8.5px; line-height:1.05; font-weight:600; hyphens:auto; overflow-wrap:anywhere; }
+.q b { font-size:min(6vw,2.8vh,24px); }
+#clue { min-height:52px; margin:8px 0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:#2b4a37; color:#e8e6df; border-radius:14px; font-size:20px; }
 .row { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
-.row button { flex:1; max-width:44px; height:44px; font-size:18px; font-weight:700; padding:0; }
+.row button { flex:1; max-width:44px; height:48px; font-size:22px; font-weight:700; padding:0; }
 #board { display:grid; gap:1px; grid-template-columns:repeat(13,1fr); grid-template-rows:repeat(13,1fr); width:min(100cqw,100cqh); aspect-ratio:1; }
-#board .c { font-size:min(4vw,2.4vh,18px); border-radius:3px; }
-#board .c:not(.t) { font-size:9px; font-weight:600; background:#1e2421; }
+#board .c { font-size:min(5.2vw,3vh,24px); border-radius:3px; }
+#board .c:not(.t) { font-size:11px; font-weight:600; background:#1e2421; }
 #board .c.W3 { background:#2f5238; } #board .c.W2 { background:#6a3a35; } #board .c.L3 { background:#33416a; } #board .c.L2 { background:#5e4a2c; }
 #board .t { background:#cbb98b; color:#1d211c; } #board .t.cur { background:#e0b04c; }
-#board sup { font-size:6px; left:auto; right:1px; }
-#rack button { position:relative; background:#cbb98b; color:#1d211c; height:52px; font-size:22px; } #rack button.sel { background:#e0b04c; transform:translateY(-4px); }
-#rack sup { position:absolute; top:1px; right:3px; font-size:9px; }
-.row .act { max-width:none; font-size:15px; }
+#board sup { font-size:8px; left:auto; right:1px; }
+#rack button { position:relative; background:#cbb98b; color:#1d211c; height:56px; font-size:28px; } #rack button.sel { background:#e0b04c; transform:translateY(-4px); }
+#rack sup { position:absolute; top:1px; right:3px; font-size:11px; }
+.row .act { max-width:none; font-size:17px; } .row .act.ok { flex:1.6; font-size:32px; background:#2f9e56; color:#fff; }
+#board .t.gold, #rack .gold { background:linear-gradient(135deg,#ffe9a0,#e2a52e); }
+#board .t.lit { box-shadow:0 0 calc(3px + var(--g) * .35px) calc(var(--g) * .06px) #ffd766; filter:brightness(calc(1 + var(--g) * .006)); z-index:1; position:relative; }
+#board .t.last { outline:2px solid var(--rose); outline-offset:-2px; }
+@keyframes fly { from { opacity:0; transform:translateY(-40px) scale(1.8); } }
+.fly { animation:fly .4s ease-out backwards; }
+.mean { font-size:16px; margin:4px 0 14px; line-height:1.4; } .mean p { margin-bottom:6px; } .mean a { color:var(--green); }
+#overlay > div { max-height:80dvh; overflow:auto; }
+button.box { padding:0; box-shadow:0 0 0 1px #56625a; } button.box.at { box-shadow:0 0 0 3px var(--green); }
+#solution { text-align:center; margin-bottom:8px; font-size:16px; } #solution b { display:block; font-size:34px; letter-spacing:6px; color:var(--green); }
+#what { margin-bottom:10px; padding:10px; }
 #board .t, #rack button { touch-action:none; user-select:none; -webkit-user-select:none; }
 #board .joker, #rack .joker { color:#8e2f26; }
 .ghost { position:fixed; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:8px; background:#e0b04c; color:#1d211c; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; pointer-events:none; box-shadow:0 6px 12px #0004; z-index:3; }
@@ -74,7 +84,7 @@ h1, .sub, .card { animation:rise .4s ease-out backwards; } .card:nth-of-type(2) 
 <script src="code.js"></script>
 <script>
 const app = document.getElementById('app');
-const KINDS = { swedish: 'Bilder-Kreuzwort' };
+const KINDS = { swedish: 'Kreuzworträtsel' };
 let save;
 try { save = JSON.parse(localStorage.raetselgarten); } catch {}
 save ||= { swedish: { level: 1, typed: {} }, cross: { level: 1, typed: {} } };
@@ -92,7 +102,7 @@ function home() {
   app.replaceChildren(el('h1', { textContent: 'Rätselgarten' }), el('div', { className: 'sub', textContent: '🌷🦔🌿' }),
     ...Object.entries(KINDS).map(([k, name]) =>
       el('button', { className: 'card', onclick: () => open(k) }, name, el('small', { textContent: 'Weiter mit Rätsel ' + save[k].level }))),
-    el('button', { className: 'card', onclick: openWords }, 'Wortlegen', el('small', { textContent: 'Gegen den Computer' })),
+    el('button', { className: 'card', onclick: openWords }, 'Wortschmiede', el('small', { textContent: 'Gegen den Computer' })),
     el('button', { className: 'card', onclick: openCode }, 'Codewort', el('small', { textContent: '5 Buchstaben, 7 Versuche' })),
     el('div', { textContent: 'HB Labs', style: 'text-align:center;margin-top:auto;padding:16px;opacity:.6' }));
 }

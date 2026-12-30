@@ -22,14 +22,15 @@ function mark(guess, target) {
 if (typeof module !== 'undefined') module.exports = { mark, TARGETS, TRIES };
 
 // ---------- Oberfläche ----------
-let code, entry = '', note = '', anim = '';
+let popAt = 0;
+let code, entry = Array(5).fill(''), at = 0, note = '', anim = '';
 
 async function openCode() {
   kind = null;
   if (!await loadDict()) return;
   try { code = JSON.parse(localStorage.raetselgartenCode); } catch {}
   code ||= { level: 1, guesses: [] };
-  entry = ''; note = '';
+  entry = Array(5).fill(''); at = 0; note = '';
   drawCode();
 }
 
@@ -40,11 +41,17 @@ const saveCode = () => localStorage.raetselgartenCode = JSON.stringify(code);
 function press(c) {
   if (done()) return;
   note = ''; anim = '';
-  if (c === '⌫') entry = entry.slice(0, -1);
-  else if (c !== '✓') { if (entry.length < 5) anim = 'pop'; entry = (entry + c).slice(0, 5); }
-  else if (entry.length < 5) note = 'Das Wort braucht 5 Buchstaben.';
-  else if (!dict.has(entry)) note = `„${entry}“ kenne ich nicht.`;
-  else { code.guesses.push(entry); entry = ''; anim = 'flip'; saveCode(); }
+  const word = entry.join('');
+  if (c === '⌫') { if (!entry[at] && at) at--; entry[at] = ''; }
+  else if (c !== '✓') {
+    entry[at] = c; anim = 'pop'; popAt = at;
+    // weiter zum nächsten freien Feld
+    const free = [1, 2, 3, 4].map(i => (at + i) % 5).find(i => !entry[i]);
+    at = free ?? Math.min(at + 1, 4);
+  }
+  else if (word.length < 5) note = 'Das Wort braucht 5 Buchstaben.';
+  else if (!dict.has(word)) note = `„${word}“ kenne ich nicht.`;
+  else { code.guesses.push(word); entry = Array(5).fill(''); at = 0; anim = 'flip'; saveCode(); }
   drawCode();
 }
 
@@ -53,9 +60,10 @@ function drawCode() {
   const rows = Array.from({ length: TRIES }, (_, r) => {
     const g = code.guesses[r], m = g && mark(g, target());
     if (g) [...g].forEach((ch, i) => { if (rank.indexOf(m[i]) >= rank.indexOf(keys[ch] || 'x')) keys[ch] = m[i]; });
-    const text = g || (r === code.guesses.length ? entry : '');
-    const a = i => anim === 'flip' && r === code.guesses.length - 1 ? ' flip' : anim === 'pop' && r === code.guesses.length && i === entry.length - 1 ? ' pop' : '';
-    return Array.from({ length: 5 }, (_, i) => el('span', { className: 'box ' + (m ? m[i] : '') + a(i), textContent: text[i] || '', style: `animation-delay:${a(i) === ' flip' ? i * 140 : 0}ms` }));
+    const active = r === code.guesses.length && !done(), text = g || (active ? entry : '');
+    const a = i => anim === 'flip' && r === code.guesses.length - 1 ? ' flip' : anim === 'pop' && r === code.guesses.length && i === popAt ? ' pop' : '';
+    return Array.from({ length: 5 }, (_, i) => el(active ? 'button' : 'span', { className: 'box ' + (m ? m[i] : '') + (active && i === at ? ' at' : '') + a(i), textContent: text[i] || '', style: `animation-delay:${a(i) === ' flip' ? i * 140 : 0}ms`,
+      ...(active ? { ariaLabel: `Feld ${i + 1}`, onclick: () => { at = i; anim = ''; drawCode(); } } : {}) }));
   });
   const won = code.guesses.includes(target());
   const message = won ? `🌸 Geknackt in ${code.guesses.length} Versuchen!` : done() ? `Das Wort war ${target()}.` : note || `Noch ${TRIES - code.guesses.length} Versuche`;
@@ -63,8 +71,11 @@ function drawCode() {
     el('header', {}, el('button', { textContent: '‹', ariaLabel: 'Zurück', onclick: home }), el('span', { textContent: `Codewort ${code.level}` }), el('span', { style: 'width:40px' })),
     el('div', { id: 'clue', textContent: message }),
     el('div', { id: 'wrap' }, el('div', { id: 'code' }, ...rows.flat())),
+    // nicht erraten: das richtige Wort groß zeigen
+    ...(done() && !won ? [el('div', { id: 'solution' }, 'Gesucht war', el('b', { textContent: target() }))] : []),
+    ...(done() ? [el('button', { className: 'act', id: 'what', textContent: 'Was bedeutet das?', onclick: () => overlay('Bedeutung', meaningBox(target())) })] : []),
     ...(done() ? [el('button', { className: 'card', textContent: 'Nächstes Wort', onclick: () => { code = { level: code.level + 1, guesses: [] }; saveCode(); drawCode(); } })]
-      : [el('button', { id: 'check', textContent: 'Prüfen ✓', className: entry.length === 5 ? 'ready' : '', onclick: () => press('✓') }),
+      : [el('button', { id: 'check', textContent: 'Prüfen ✓', className: entry.every(Boolean) ? 'ready' : '', onclick: () => press('✓') }),
         ...['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNM⌫'].map(r => el('div', { className: 'row' },
           ...[...r].map(c => el('button', { textContent: c, className: keys[c] || '', ariaLabel: c === '⌫' ? 'Löschen' : c, onclick: () => press(c) }))))]));
 }
