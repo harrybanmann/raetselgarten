@@ -160,7 +160,7 @@ function parseMeaning(text) {
 }
 const baseForm = text => text.match(/\{\{Grundformverweis[^|}]*\|([^|}#]+)/)?.[1].trim();
 
-if (typeof module !== 'undefined') module.exports = { checkMove, findMoves, newGame, play, hintWait, parseMeaning, baseForm, POINTS, N, HINT_WAIT };
+if (typeof module !== 'undefined') module.exports = { checkMove, findMoves, newGame, play, hintWait, parseMeaning, baseForm, POINTS, N, HINT_WAIT, zoomTo };
 
 // ---------- Oberfläche ----------
 let dict, common, game, tiles = {}, picked = null, busy = false, popped = [], flying = [], swapping = null, shown = { me: 0, ai: 0 }, zoomed = {};
@@ -446,7 +446,7 @@ function drawWords() {
     }
     else board.append(el('button', { className: 'c ' + (BONUS[c] || ''), textContent: c === MID * N + MID ? '★' : (BONUS[c] || '').replace(/(.)(.)/, '$2$1'), onclick: () => tapBoard(c) }));
     board.lastChild.dataset.c = c;
-    if (c === badge) board.lastChild.append(el('em', { className: move.error ? 'bad' : '', textContent: move.score }));
+    if (c === badge) board.lastChild.append(el('em', { className: move.error ? 'bad' : '', textContent: move.score, style: (c % N === N - 1 ? 'right:0;' : '') + (c >= N * (N - 1) ? 'bottom:auto;top:-7px' : '') }));
   }
   popped = []; flying = [];
   const usedRack = new Set(Object.values(tiles).map(t => t.i));
@@ -484,20 +484,32 @@ function drawWords() {
     el('div', { className: 'left', textContent: `${game.bag.length} Buchstaben übrig` }),
     rack,
     el('div', { className: 'row bar' }, ...(game.over ? [el('button', { className: 'act ok', textContent: 'Neues Spiel', onclick: startGame })] : bar)));
-  zoomBoard(board);
+  zoomBoard(board, move?.cells);
   countUp();
 }
 
-// beim Legen ans Wort heranzoomen
-function zoomBoard(board) {
-  const cells = Object.keys(tiles).map(Number);
-  const mid = f => cells.reduce((s, c) => s + f(c), 0) / cells.length / (N - 1) * 100;
-  const next = cells.length ? `${mid(c => c % N)}% ${mid(c => Math.floor(c / N))}%` : '';
+// Ausschnitt, der alle Felder mit einem Feld Rand zeigt: Vergrößerung und Ursprung in Prozent
+function zoomTo(cells) {
+  const xs = cells.map(c => c % N), ys = cells.map(c => Math.floor(c / N));
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 3;
+  const scale = Math.max(1, Math.min(1.7, N / span));
+  const at = v => {
+    const rest = 1 - 1 / scale, left = (Math.min(...v) + Math.max(...v) + 1) / 2 / N - 0.5 / scale;
+    return rest ? Math.min(1, Math.max(0, left / rest)) * 100 : 50;
+  };
+  return { scale, x: at(xs), y: at(ys) };
+}
+
+// beim Legen ans Wort heranzoomen, auch an die schon liegenden Buchstaben des Worts
+function zoomBoard(board, word = []) {
+  const placed = Object.keys(tiles).map(Number);
+  const z = placed.length ? zoomTo([...placed, ...word]) : null;
+  const next = z ? { at: `${z.x}% ${z.y}%`, scale: z.scale } : {};
   // neu gezeichnetes Brett startet im alten Zustand, damit man die Bewegung sieht
-  const set = at => { board.style.transformOrigin = at || zoomed.at || '50% 50%'; board.style.transform = at ? 'scale(1.7)' : 'none'; };
-  set(zoomed.at);
+  const set = to => { board.style.transformOrigin = to.at || zoomed.at || '50% 50%'; board.style.transform = to.at ? `scale(${to.scale})` : 'none'; };
+  set(zoomed);
   board.offsetWidth;
   board.style.transition = 'transform .35s ease, transform-origin .35s ease';
   set(next);
-  zoomed = { at: next };
+  zoomed = next;
 }
